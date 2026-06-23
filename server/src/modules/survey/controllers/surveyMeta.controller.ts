@@ -29,6 +29,7 @@ import { PERMISSION as WORKSPACE_PERMISSION } from 'src/enums/workspace';
 import { GetSurveyListDto } from '../dto/getSurveyMetaList.dto';
 import { CollaboratorService } from '../services/collaborator.service';
 import { GROUP_STATE } from 'src/enums/surveyGroup';
+import { SurveyBizMappingService } from 'src/modules/surveyBizMapping/services/surveyBizMapping.service';
 
 @ApiTags('survey')
 @Controller('/api/survey')
@@ -38,6 +39,7 @@ export class SurveyMetaController {
     private readonly logger: Logger,
     private readonly collaboratorService: CollaboratorService,
     private readonly workspaceService: WorkspaceService,
+    private readonly surveyBizMappingService: SurveyBizMappingService,
   ) {}
 
   @Post('/updateMeta')
@@ -117,33 +119,51 @@ export class SurveyMetaController {
     }
     if (isRecycleBin) {
       // 回收站查询当前用户协作的问卷
-      cooperationList =
-        await this.collaboratorService.getManageListByUserId({ userId });
+      cooperationList = await this.collaboratorService.getManageListByUserId({
+        userId,
+      });
     }
     const cooperSurveyIdMap = cooperationList.reduce((pre, cur) => {
       pre[cur.surveyId] = cur;
       return pre;
     }, {});
     const surveyIdList1 = cooperationList.map((item) => item.surveyId);
-    let surveyIdList2 = []
+    let surveyIdList2 = [];
     if (isRecycleBin) {
       // 回收站查询当前用户参与的空间下的回收站的问卷
-      surveyIdList2 = (await this.workspaceService.getAllSurveyIdListByUserId(userId, isRecycleBin)).data.surveyIdList
+      surveyIdList2 = (
+        await this.workspaceService.getAllSurveyIdListByUserId(
+          userId,
+          isRecycleBin,
+        )
+      ).data.surveyIdList;
     }
     const surveyIdList = [...new Set([...surveyIdList1, ...surveyIdList2])];
     const username = req.user.username;
+    const isPlatformAdmin = req.user.role === 'platformAdmin';
+    const isAllQuery = req.query.all === 'true' && isPlatformAdmin;
     const data = await this.surveyMetaService.getSurveyMetaList({
       pageNum: curPage,
       pageSize: pageSize,
-      userId,
+      userId: isAllQuery ? undefined : userId,
       username,
       filter,
       order,
-      workspaceId,
-      groupId,
-      surveyIdList,
+      workspaceId: isAllQuery ? undefined : workspaceId,
+      groupId: isAllQuery ? undefined : groupId,
+      surveyIdList: isAllQuery ? undefined : surveyIdList,
       isRecycleBin,
+      companyId: isAllQuery ? undefined : req.user.companyId,
+      allQuery: isAllQuery,
     });
+    const surveyIdListInPage = data.data.map((item) => item._id.toString());
+    const bizMappingList =
+      await this.surveyBizMappingService.findBySurveyIds(surveyIdListInPage);
+    const bizMappingMap = bizMappingList.reduce((pre, cur) => {
+      pre[cur.surveyId] = cur;
+      return pre;
+    }, {});
+
     const dataList = data.data.map((item) => {
       const fmt = 'YYYY-MM-DD HH:mm:ss';
       if (!item.surveyType) {
@@ -166,8 +186,14 @@ export class SurveyMetaController {
         item.currentPermissions = [];
       }
       item.currentUserId = userId;
+      const mapping = bizMappingMap[item._id.toString()];
+      if (mapping) {
+        item.bizType = mapping.bizType;
+        item.bizId = mapping.bizId;
+        item.bizData = mapping.bizData;
+      }
       return item;
-    })
+    });
     return {
       code: 200,
       data: {

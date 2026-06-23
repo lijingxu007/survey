@@ -6,6 +6,7 @@ import { Logger } from 'src/logger';
 import { HttpException } from 'src/exceptions/httpException';
 import { EXCEPTION_CODE } from 'src/enums/exceptionCode';
 import { CollaboratorService } from '../services/collaborator.service';
+import { SurveyBizMappingService } from '../../surveyBizMapping/services/surveyBizMapping.service';
 import { ObjectId } from 'mongodb';
 
 jest.mock('src/guards/authentication.guard');
@@ -46,7 +47,13 @@ describe('SurveyMetaController', () => {
           useValue: {
             getAllSurveyIdListByUserId: jest.fn().mockResolvedValue([]),
           },
-        }
+        },
+        {
+          provide: SurveyBizMappingService,
+          useValue: {
+            findBySurveyIds: jest.fn().mockResolvedValue([]),
+          },
+        },
       ],
     }).compile();
 
@@ -120,6 +127,7 @@ describe('SurveyMetaController', () => {
         username: 'test-user',
         _id: new ObjectId(userId),
       },
+      query: {},
     };
 
     jest
@@ -181,6 +189,10 @@ describe('SurveyMetaController', () => {
       surveyIdList: [],
       userId,
       workspaceId: undefined,
+      companyId: undefined,
+      allQuery: false,
+      groupId: undefined,
+      isRecycleBin: undefined,
     });
   });
 
@@ -206,6 +218,7 @@ describe('SurveyMetaController', () => {
         username: 'test-user',
         _id: new ObjectId(userId),
       },
+      query: {},
     };
 
     const result = await controller.getList(queryInfo, req);
@@ -220,6 +233,10 @@ describe('SurveyMetaController', () => {
       filter: { surveyType: 'normal', title: { $regex: 'hahah' } },
       order: { createdAt: -1 },
       workspaceId: undefined,
+      companyId: undefined,
+      allQuery: false,
+      groupId: undefined,
+      isRecycleBin: undefined,
     });
   });
 

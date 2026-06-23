@@ -8,6 +8,7 @@ import { SurveyResponseModule } from '../surveyResponse/surveyResponse.module';
 import { AuthModule } from '../auth/auth.module';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { FileModule } from '../file/file.module';
+import { SurveyBizMappingModule } from '../surveyBizMapping/surveyBizMapping.module';
 
 import { DataStatisticController } from './controllers/dataStatistic.controller';
 import { SurveyController } from './controllers/survey.controller';
@@ -67,6 +68,7 @@ import { WorkspaceService } from '../workspace/services/workspace.service';
     AuthModule,
     WorkspaceModule,
     FileModule,
+    SurveyBizMappingModule,
   ],
   controllers: [
     DataStatisticController,

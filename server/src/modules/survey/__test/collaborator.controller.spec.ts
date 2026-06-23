@@ -201,7 +201,9 @@ describe('CollaboratorController', () => {
 
       jest.spyOn(userService, 'getUserListByIds').mockResolvedValueOnce([]);
 
-      const response = await controller.getSurveyCollaboratorList(query);
+      const response = await controller.getSurveyCollaboratorList(query, {
+        user: { companyId: '' },
+      } as any);
 
       expect(response).toEqual({
         code: 200,
@@ -214,9 +216,11 @@ describe('CollaboratorController', () => {
         surveyId: '',
       };
 
-      await expect(controller.getSurveyCollaboratorList(query)).rejects.toThrow(
-        HttpException,
-      );
+      await expect(
+        controller.getSurveyCollaboratorList(query, {
+          user: { companyId: '' },
+        } as any),
+      ).rejects.toThrow(HttpException);
       expect(logger.error).toHaveBeenCalledTimes(1);
     });
   });

@@ -28,6 +28,9 @@ export class SurveyResponse extends BaseEntity {
   @Column()
   channelId: string;
 
+  @Column({ nullable: true })
+  companyId: string;
+
   @BeforeInsert()
   async onDataInsert() {
     return await pluginManager.triggerHook('encryptResponseData', this);

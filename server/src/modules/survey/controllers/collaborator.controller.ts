@@ -152,6 +152,7 @@ export class CollaboratorController {
         );
       }
       const userList = await this.userService.getUserListByIds({
+        companyId: req.user.companyId,
         idList: collaboratorUserIdList,
       });
       const userInfoMap = userList.reduce((pre, cur) => {
@@ -231,6 +232,7 @@ export class CollaboratorController {
   ])
   async getSurveyCollaboratorList(
     @Query() query: GetSurveyCollaboratorListDto,
+    @Request() req,
   ) {
     const { error, value } = GetSurveyCollaboratorListDto.validate(query);
     if (error) {
@@ -242,6 +244,7 @@ export class CollaboratorController {
 
     const userIdList = res.map((item) => item.userId);
     const userList = await this.userService.getUserListByIds({
+      companyId: req.user.companyId,
       idList: userIdList,
     });
     const userInfoMap = userList.reduce((pre, cur) => {

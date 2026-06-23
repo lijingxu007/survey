@@ -26,6 +26,7 @@ import { EXCEPTION_CODE } from 'src/enums/exceptionCode';
 import { UserService } from 'src/modules/auth/services/user.service';
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
 import { AppManagerService } from 'src/modules/appManager/services/appManager.service';
+import { SurveyMetaService } from 'src/modules/survey/services/surveyMeta.service';
 import { OpenAuthGuard } from 'src/guards/openAuth.guard';
 import { APPList } from 'src/modules/appManager/appConfg';
 
@@ -143,6 +144,12 @@ describe('SurveyResponseController', () => {
           provide: WorkspaceMemberService,
           useValue: {
             findAllByUserId: jest.fn(),
+          },
+        },
+        {
+          provide: SurveyMetaService,
+          useValue: {
+            getSurveyById: jest.fn(),
           },
         },
         {

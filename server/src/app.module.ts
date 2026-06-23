@@ -45,7 +45,9 @@ import { LogRequestMiddleware } from './middlewares/logRequest.middleware';
 import { PluginManager } from './securityPlugin/pluginManager';
 import { Logger } from './logger';
 import { Channel } from './models/channel.entity';
+import { SurveyBizMapping } from './models/surveyBizMapping.entity';
 import { ChannelModule } from './modules/channel/channel.module';
+import { SurveyBizMappingModule } from './modules/surveyBizMapping/surveyBizMapping.module';
 import { AppManagerModule } from './modules/appManager/appManager.module';
 import { CompanyModule } from './modules/company/company.module';
 
@@ -91,6 +93,7 @@ import { CompanyModule } from './modules/company/company.module';
             Workspace,
             WorkspaceMember,
             Company,
+            SurveyBizMapping,
             Collaborator,
             DownloadTask,
             Session,
@@ -125,6 +128,7 @@ import { CompanyModule } from './modules/company/company.module';
     ChannelModule,
     AppManagerModule,
     CompanyModule,
+    SurveyBizMappingModule,
   ],
   controllers: [],
   providers: [

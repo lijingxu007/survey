@@ -32,6 +32,7 @@ export class GetSurveyListDto {
       workspaceId: Joi.string().allow(null, ''),
       groupId: Joi.string().allow(null, ''),
       isRecycleBin: Joi.boolean().allow(null, false),
+      all: Joi.string().allow(null, '').optional(),
     }).validate(data);
   }
 }

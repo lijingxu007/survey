@@ -37,6 +37,9 @@ export class SurveyMeta extends BaseEntity {
   @Column()
   workspaceId: string;
 
+  @Column({ nullable: true })
+  companyId: string;
+
   @Column()
   groupId: string;
 

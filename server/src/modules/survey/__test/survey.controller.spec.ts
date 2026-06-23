@@ -7,6 +7,7 @@ import { ContentSecurityService } from '../services/contentSecurity.service';
 import { SurveyHistoryService } from '../services/surveyHistory.service';
 import { SessionService } from '../services/session.service';
 import { UserService } from '../../auth/services/user.service';
+import { SurveyBizMappingService } from '../../surveyBizMapping/services/surveyBizMapping.service';
 import { ObjectId } from 'mongodb';
 import { Logger } from 'src/logger';
 import { HttpException } from 'src/exceptions/httpException';
@@ -19,6 +20,7 @@ jest.mock('../services/contentSecurity.service');
 jest.mock('../services/surveyHistory.service');
 jest.mock('../services/session.service');
 jest.mock('../../auth/services/user.service');
+jest.mock('../../surveyBizMapping/services/surveyBizMapping.service');
 jest.mock('src/guards/authentication.guard');
 jest.mock('src/guards/survey.guard');
 jest.mock('src/guards/workspace.guard');
@@ -40,6 +42,7 @@ describe('SurveyController', () => {
         SurveyHistoryService,
         SessionService,
         UserService,
+        SurveyBizMappingService,
         {
           provide: Logger,
           useValue: {

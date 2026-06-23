@@ -49,6 +49,7 @@ export class SurveyMetaService {
     createFrom: string;
     workspaceId?: string;
     groupId?: string;
+    companyId?: string;
   }) {
     const {
       title,
@@ -60,6 +61,7 @@ export class SurveyMetaService {
       userId,
       workspaceId,
       groupId,
+      companyId,
     } = params;
     const surveyPath = await this.getNewSurveyPath();
     const newSurvey = this.surveyRepository.create({
@@ -74,6 +76,7 @@ export class SurveyMetaService {
       createMethod,
       createFrom,
       workspaceId,
+      companyId,
       groupId: groupId && groupId !== '' ? groupId : null,
     });
 
@@ -166,7 +169,7 @@ export class SurveyMetaService {
           operatorId,
           isCompleteDeleted: true,
         },
-      }
+      },
     );
   }
 
@@ -181,6 +184,8 @@ export class SurveyMetaService {
     groupId?: string;
     surveyIdList?: Array<string>;
     isRecycleBin?: boolean;
+    companyId?: string;
+    allQuery?: boolean;
   }): Promise<{ data: any[]; count: number }> {
     const {
       pageNum,
@@ -191,10 +196,12 @@ export class SurveyMetaService {
       groupId,
       surveyIdList,
       isRecycleBin,
+      companyId,
+      allQuery,
     } = condition;
     const skip = (pageNum - 1) * pageSize;
     try {
-      var query: ObjectLiteral
+      let query: ObjectLiteral;
       if (isRecycleBin) {
         query = Object.assign(
           {
@@ -203,7 +210,7 @@ export class SurveyMetaService {
             },
             isCompleteDeleted: {
               $ne: true,
-            }
+            },
           },
           condition.filter,
         );
@@ -216,6 +223,10 @@ export class SurveyMetaService {
           },
           condition.filter,
         );
+      }
+      // 公司级数据隔离
+      if (companyId) {
+        query.companyId = companyId;
       }
       const otherQuery: ObjectLiteral = {};
       if (Array.isArray(surveyIdList) && surveyIdList.length > 0) {
@@ -225,15 +236,15 @@ export class SurveyMetaService {
             _id: {
               $in: surveyIdList.map((item) => new ObjectId(item)),
             },
-            isDeleted: {$eq: true},
-            isCompleteDeleted: {$ne: true},
+            isDeleted: { $eq: true },
+            isCompleteDeleted: { $ne: true },
           });
         } else {
           query.$or.push({
             _id: {
               $in: surveyIdList.map((item) => new ObjectId(item)),
             },
-            isDeleted: {$ne: true},
+            isDeleted: { $ne: true },
           });
         }
       }
@@ -243,7 +254,7 @@ export class SurveyMetaService {
       }
       if (workspaceId) {
         otherQuery.workspaceId = workspaceId;
-      } else {
+      } else if (!allQuery) {
         otherQuery.$and = [
           {
             workspaceId: { $exists: false },
@@ -282,7 +293,14 @@ export class SurveyMetaService {
         //     ownerId: userId,
         //   },
         // ];
-        otherQuery.ownerId = userId;
+        if (userId) {
+          otherQuery.ownerId = userId;
+        }
+      } else {
+        // 超管跨公司查询，不限制 workspaceId 和 ownerId
+        if (groupId && groupId !== GROUP_STATE.ALL) {
+          otherQuery.groupId = groupId;
+        }
       }
 
       if (Array.isArray(query.$or)) {
@@ -290,8 +308,9 @@ export class SurveyMetaService {
       } else {
         Object.assign(query, otherQuery);
       }
-      const order = isRecycleBin ? ({deletedAt: -1} as FindOptionsOrder<SurveyMeta>)
-        :condition.order && Object.keys(condition.order).length > 0
+      const order = isRecycleBin
+        ? ({ deletedAt: -1 } as FindOptionsOrder<SurveyMeta>)
+        : condition.order && Object.keys(condition.order).length > 0
           ? (condition.order as FindOptionsOrder<SurveyMeta>)
           : ({
               createdAt: -1,
@@ -336,17 +355,22 @@ export class SurveyMetaService {
     return total;
   }
 
-  async getSurveyMetaListByWorkspaceIdList({ workspaceIdList, isDeleted }: {workspaceIdList: string[]; isDeleted?: boolean;}) {
+  async getSurveyMetaListByWorkspaceIdList({
+    workspaceIdList,
+    isDeleted,
+  }: {
+    workspaceIdList: string[];
+    isDeleted?: boolean;
+  }) {
     const surveyMetaList = await this.surveyRepository.find({
       workspaceId: {
         $in: workspaceIdList,
       },
-      isDeleted: isDeleted? {$eq: true}:{$ne: true},
-      isCompleteDeleted: {$ne: true},
+      isDeleted: isDeleted ? { $eq: true } : { $ne: true },
+      isCompleteDeleted: { $ne: true },
     });
     return surveyMetaList;
   }
-
 
   async countSurveyMetaByGroupId({
     groupId,
@@ -366,11 +390,11 @@ export class SurveyMetaService {
         _id: {
           $in: surveyIdList.map((item) => new ObjectId(item)),
         },
-        isDeleted: isRecycleBin? {$eq: true}:{$ne: true},
-        isCompleteDeleted: {$ne: true}
+        isDeleted: isRecycleBin ? { $eq: true } : { $ne: true },
+        isCompleteDeleted: { $ne: true },
       });
     }
-    var otherQuery: ObjectLiteral
+    let otherQuery: ObjectLiteral;
 
     if (isRecycleBin) {
       otherQuery = {
@@ -378,7 +402,7 @@ export class SurveyMetaService {
         isDeleted: {
           $eq: true,
         },
-        isCompleteDeleted: {$ne: true},
+        isCompleteDeleted: { $ne: true },
       };
     } else {
       otherQuery = {

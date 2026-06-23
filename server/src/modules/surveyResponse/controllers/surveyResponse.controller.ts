@@ -23,6 +23,7 @@ import { Logger } from 'src/logger';
 import { WhitelistType } from 'src/interfaces/survey';
 import { UserService } from 'src/modules/auth/services/user.service';
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { SurveyMetaService } from 'src/modules/survey/services/surveyMeta.service';
 import { QUESTION_TYPE } from 'src/enums/question';
 import { OpenAuthGuard } from 'src/guards/openAuth.guard';
 
@@ -45,6 +46,7 @@ export class SurveyResponseController {
     private readonly logger: Logger,
     private readonly userService: UserService,
     private readonly workspaceMemberService: WorkspaceMemberService,
+    private readonly surveyMetaService: SurveyMetaService,
   ) {}
 
   @Post('/createResponse')
@@ -304,6 +306,10 @@ export class SurveyResponseController {
 
     const surveyId = responseSchema.pageId;
 
+    // 查询问卷归属公司
+    const surveyMeta = await this.surveyMetaService.getSurveyById({ surveyId });
+    const companyId = surveyMeta?.companyId;
+
     // 入库
     const model: any = {
       surveyPath: surveyPath,
@@ -313,6 +319,7 @@ export class SurveyResponseController {
       surveyId: responseSchema.pageId,
       optionTextAndId,
       channelId: params.channelId,
+      companyId,
     };
     const surveyResponse =
       await this.surveyResponseService.createSurveyResponse(model);

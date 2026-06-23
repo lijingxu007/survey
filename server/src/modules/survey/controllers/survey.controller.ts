@@ -35,6 +35,7 @@ import { WorkspaceGuard } from 'src/guards/workspace.guard';
 import { PERMISSION as WORKSPACE_PERMISSION } from 'src/enums/workspace';
 import { SessionService } from '../services/session.service';
 import { UserService } from 'src/modules/auth/services/user.service';
+import { SurveyBizMappingService } from 'src/modules/surveyBizMapping/services/surveyBizMapping.service';
 
 import { FilesInterceptor } from '@nestjs/platform-express';
 import * as XLSX from 'xlsx';
@@ -57,6 +58,7 @@ export class SurveyController {
     private readonly logger: Logger,
     private readonly sessionService: SessionService,
     private readonly userService: UserService,
+    private readonly surveyBizMappingService: SurveyBizMappingService,
   ) {}
 
   @Get('/getBannerData')
@@ -89,8 +91,17 @@ export class SurveyController {
       throw new HttpException('参数错误', EXCEPTION_CODE.PARAMETER_ERROR);
     }
 
-    const { title, remark, createMethod, createFrom, groupId, questionList } =
-      value;
+    const {
+      title,
+      remark,
+      createMethod,
+      createFrom,
+      groupId,
+      questionList,
+      bizType,
+      bizId,
+      bizData,
+    } = value;
 
     let surveyType = '',
       workspaceId = null;
@@ -113,6 +124,7 @@ export class SurveyController {
       createFrom,
       workspaceId,
       groupId,
+      companyId: req.user.companyId,
     });
     await this.surveyConfService.createSurveyConf({
       surveyId: surveyMeta._id.toString(),
@@ -121,6 +133,17 @@ export class SurveyController {
       createFrom: value.createFrom,
       questionList,
     });
+
+    if (bizType && bizId) {
+      await this.surveyBizMappingService.create({
+        surveyId: surveyMeta._id.toString(),
+        bizType,
+        bizId,
+        bizData,
+        companyId: req.user.companyId,
+      });
+    }
+
     return {
       code: 200,
       data: {

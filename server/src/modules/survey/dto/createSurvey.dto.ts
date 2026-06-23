@@ -26,6 +26,15 @@ export class CreateSurveyDto {
   @ApiProperty({ description: '题目列表', required: false })
   questionList?: Array<any>;
 
+  @ApiProperty({ description: '业务类型', required: false })
+  bizType?: string;
+
+  @ApiProperty({ description: '业务ID', required: false })
+  bizId?: string;
+
+  @ApiProperty({ description: '业务数据', required: false })
+  bizData?: Record<string, any>;
+
   static validate(data) {
     return Joi.object({
       title: Joi.string().required(),
@@ -37,7 +46,7 @@ export class CreateSurveyDto {
       }),
       createMethod: Joi.string()
         .allow(null)
-        .valid('copy', 'textImport','AIGenerate','ExcelImport')
+        .valid('copy', 'textImport', 'AIGenerate', 'ExcelImport')
         .default('basic'),
       createFrom: Joi.string().when('createMethod', {
         is: 'copy',
@@ -47,6 +56,9 @@ export class CreateSurveyDto {
       workspaceId: Joi.string().allow(null, ''),
       groupId: Joi.string().allow(null, ''),
       questionList: Joi.allow(null),
+      bizType: Joi.string().allow(null, ''),
+      bizId: Joi.string().allow(null, ''),
+      bizData: Joi.object().allow(null),
     }).validate(data);
   }
 }

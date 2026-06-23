@@ -24,6 +24,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { OpenAuthGuard } from 'src/guards/openAuth.guard';
 import { AppManagerService } from '../appManager/services/appManager.service';
+import { SurveyMetaService } from '../survey/services/surveyMeta.service';
+import { SurveyMeta } from 'src/models/surveyMeta.entity';
+import { PluginManagerProvider } from 'src/securityPlugin/pluginManager.provider';
 
 @Module({
   imports: [
@@ -32,6 +35,7 @@ import { AppManagerService } from '../appManager/services/appManager.service';
       Counter,
       SurveyResponse,
       ClientEncrypt,
+      SurveyMeta,
     ]),
     ConfigModule,
     MessageModule,
@@ -54,6 +58,8 @@ import { AppManagerService } from '../appManager/services/appManager.service';
     LoggerProvider,
     AppManagerService,
     OpenAuthGuard,
+    SurveyMetaService,
+    PluginManagerProvider,
     // RedisService,
   ],
   exports: [
