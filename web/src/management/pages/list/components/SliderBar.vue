@@ -36,7 +36,7 @@
             activeValue == menu.id ? 'check-item' : ''
           ]"
           :index="menu.id.toString()"
-          v-if="!menu.children?.length"
+          v-if="index > 2 && !menu.children?.length"
         >
           <template #title>
             <div class="title-content">
@@ -46,6 +46,7 @@
           </template>
         </el-menu-item>
         <el-sub-menu
+          v-else
           :index="menu.id.toString()"
           :class="[activeValue == menu.id ? 'check-item' : '']"
           default-opened

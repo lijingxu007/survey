@@ -12,7 +12,7 @@
       </el-menu>
     </div>
     <div class="login-info">
-      您好，{{ userInfo?.username }}
+      您好，{{ displayName }}
       <img class="login-info-img" src="/imgs/avatar.webp" />
       <span class="logout" @click="handleLogout">退出</span>
     </div>
@@ -28,6 +28,12 @@ const router = useRouter()
 const userStore = useUserStore()
 const userInfo = computed(() => {
   return userStore.userInfo
+})
+
+const displayName = computed(() => {
+  const info = userStore.userInfo
+  if (!info) return ''
+  return info.companyName ? `${info.username}[${info.companyName}]` : info.username
 })
 
 const handleLogout = () => {

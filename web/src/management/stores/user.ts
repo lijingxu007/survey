@@ -6,12 +6,17 @@ import { getUserInfo, setUserInfo, clearUserInfo } from '@/management/utils/stor
 type IUserInfo = {
   username: string
   token: string
+  companyId?: string
+  companyName?: string
+  role?: string
 }
 
 export const useUserStore = defineStore('user', () => {
   const userInfo = ref<IUserInfo | null>({
     username: '',
-    token: ''
+    token: '',
+    companyId: '',
+    role: ''
   })
   const hasLogin = ref(false)
   const loginTime = ref<number | null>(null)

@@ -28,6 +28,7 @@ import {
 } from '@/management/utils/workSpace'
 
 import { useSurveyListStore } from './surveyList'
+import { useUserStore } from './user'
 
 export const useWorkSpaceStore = defineStore('workSpace', () => {
   // list空间
@@ -60,10 +61,13 @@ export const useWorkSpaceStore = defineStore('workSpace', () => {
   const workSpaceListTotal = ref(0)
 
   const surveyListStore = useSurveyListStore()
+  const userStore = useUserStore()
 
   async function getSpaceList(params = { curPage: 1 }) {
     try {
-      const res: any = await getSpaceListReq(params)
+      const isPlatformAdmin = userStore.userInfo?.role === 'platformAdmin'
+      const reqParams = isPlatformAdmin ? { ...params, all: true } : params
+      const res: any = await getSpaceListReq(reqParams)
 
       if (res.code === CODE_MAP.SUCCESS) {
         const { list, count } = res.data

@@ -75,7 +75,7 @@ import 'element-plus/theme-chalk/src/message.scss'
 
 import { debounce } from 'lodash-es'
 
-import { getPasswordStrength, login, register } from '@/management/api/auth'
+import { getPasswordStrength, login, register, getUserInfo } from '@/management/api/auth'
 import { refreshCaptcha as refreshCaptchaApi } from '@/management/api/captcha'
 import { CODE_MAP } from '@/management/api/base'
 import { useUserStore } from '@/management/stores/user'
@@ -156,8 +156,8 @@ const rules = {
     { required: true, message: '请输入账号', trigger: 'blur' },
     {
       min: 3,
-      max: 10,
-      message: '长度在 3 到 10 个字符',
+      max: 20,
+      message: '长度在 3 到 20 个字符',
       trigger: 'blur'
     }
   ],
@@ -207,8 +207,25 @@ const submitForm = (type: 'login' | 'register') => {
         const userStore = useUserStore()
         userStore.login({
           username: res.data.username,
-          token: res.data.token
+          token: res.data.token,
+          companyId: res.data.companyId,
+          role: res.data.role
         })
+        // 获取完整用户信息（含公司名称）
+        try {
+          const userRes: any = await getUserInfo()
+          if (userRes.code === CODE_MAP.SUCCESS) {
+            userStore.login({
+              username: userRes.data.username,
+              token: res.data.token,
+              companyId: userRes.data.companyId,
+              companyName: userRes.data.companyName,
+              role: userRes.data.role
+            })
+          }
+        } catch (e) {
+          console.error('getUserInfo error', e)
+        }
         let redirect: any = {
           name: 'survey'
         }
