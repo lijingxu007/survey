@@ -39,6 +39,17 @@ export class AuthController {
       captcha: string;
     },
   ) {
+    if (
+      !userInfo.username ||
+      userInfo.username.length < 3 ||
+      userInfo.username.length > 20
+    ) {
+      throw new HttpException(
+        '账号长度在 3 到 20 个字符',
+        EXCEPTION_CODE.PARAMETER_ERROR,
+      );
+    }
+
     if (!userInfo.password) {
       throw new HttpException('密码无效', EXCEPTION_CODE.PASSWORD_INVALID);
     }
@@ -74,6 +85,8 @@ export class AuthController {
     const token = await this.authService.generateToken({
       username: user.username,
       _id: user._id.toString(),
+      companyId: user.companyId,
+      role: user.role,
     });
     // 验证过的验证码要删掉，防止被别人保存重复调用
     this.captchaService.deleteCaptcha(userInfo.captchaId);
@@ -82,6 +95,8 @@ export class AuthController {
       data: {
         token,
         username: user.username,
+        companyId: user.companyId,
+        role: user.role,
       },
     };
   }
@@ -131,6 +146,8 @@ export class AuthController {
       token = await this.authService.generateToken({
         username: user.username,
         _id: user._id.toString(),
+        companyId: user.companyId,
+        role: user.role,
       });
       // 验证过的验证码要删掉，防止被别人保存重复调用
       this.captchaService.deleteCaptcha(userInfo.captchaId);
@@ -148,6 +165,8 @@ export class AuthController {
       data: {
         token,
         username: user.username,
+        companyId: user.companyId,
+        role: user.role,
       },
     };
   }

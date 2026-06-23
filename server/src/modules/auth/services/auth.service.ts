@@ -11,7 +11,17 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly userService: UserService,
   ) {}
-  async generateToken({ _id, username }: { _id: string; username: string }) {
+  async generateToken({
+    _id,
+    username,
+    companyId,
+    role,
+  }: {
+    _id: string;
+    username: string;
+    companyId?: string;
+    role?: string;
+  }) {
     const secret = this.configService.get<string>('XIAOJU_SURVEY_JWT_SECRET');
     const expiresIn: StringValue = this.configService.get<StringValue>(
       'XIAOJU_SURVEY_JWT_EXPIRES_IN',
@@ -19,7 +29,7 @@ export class AuthService {
     const signOptions: SignOptions = {
       expiresIn,
     };
-    return sign({ _id, username }, secret, signOptions);
+    return sign({ _id, username, companyId, role }, secret, signOptions);
   }
 
   async verifyToken(token: string) {
@@ -36,6 +46,11 @@ export class AuthService {
     if (!user) {
       throw new Error('用户不存在');
     }
-    return user;
+    // 将 token 中的 companyId 和 role 挂载到 user 对象上
+    return {
+      ...user,
+      companyId: decoded.companyId || user.companyId,
+      role: decoded.role || user.role,
+    };
   }
 }
