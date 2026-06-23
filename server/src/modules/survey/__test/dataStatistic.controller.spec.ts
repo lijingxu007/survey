@@ -656,4 +656,87 @@ describe('DataStatisticController', () => {
       });
     });
   });
+
+  describe('crossAnalysis', () => {
+    it('should return cross analysis data', async () => {
+      const mockRequest = {
+        query: {
+          bizType: 'campaign',
+        },
+        user: {
+          role: 'companyAdmin',
+          companyId: 'company1',
+        },
+      };
+
+      const mockCrossAnalysisResult = [
+        {
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: { name: 'Summer' },
+          surveyCount: 2,
+          responseCount: 30,
+          surveyIds: ['survey1', 'survey2'],
+        },
+      ];
+
+      jest
+        .spyOn(dataStatisticService, 'crossAnalysis')
+        .mockResolvedValueOnce(mockCrossAnalysisResult);
+
+      const result = await controller.crossAnalysis(
+        mockRequest.query,
+        mockRequest,
+      );
+
+      expect(result).toEqual({
+        code: 200,
+        data: mockCrossAnalysisResult,
+      });
+      expect(dataStatisticService.crossAnalysis).toHaveBeenCalledWith({
+        bizType: 'campaign',
+        bizId: undefined,
+        companyId: 'company1',
+      });
+    });
+
+    it('should allow platform admin to query across companies', async () => {
+      const mockRequest = {
+        query: {
+          bizType: 'campaign',
+          bizId: 'summer2024',
+        },
+        user: {
+          role: 'platformAdmin',
+          companyId: 'company1',
+        },
+      };
+
+      jest
+        .spyOn(dataStatisticService, 'crossAnalysis')
+        .mockResolvedValueOnce([]);
+
+      await controller.crossAnalysis(mockRequest.query, mockRequest);
+
+      expect(dataStatisticService.crossAnalysis).toHaveBeenCalledWith({
+        bizType: 'campaign',
+        bizId: 'summer2024',
+        companyId: undefined,
+      });
+    });
+
+    it('should throw an exception if bizType is missing', async () => {
+      const mockRequest = {
+        query: {},
+        user: {
+          role: 'companyAdmin',
+          companyId: 'company1',
+        },
+      };
+
+      await expect(
+        controller.crossAnalysis(mockRequest.query as any, mockRequest),
+      ).rejects.toThrow(HttpException);
+    });
+  });
 });

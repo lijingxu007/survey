@@ -137,6 +137,15 @@ const routes: RouteRecordRaw[] = [
           premissions: [SurveyPermissions.DataManage]
         },
         component: () => import('../pages/analysis/pages/SeparateStatisticsPage.vue')
+      },
+      {
+        path: analysisTypeMap.crossAnalysis,
+        name: analysisTypeMap.crossAnalysis,
+        meta: {
+          needLogin: true,
+          premissions: [SurveyPermissions.DataManage]
+        },
+        component: () => import('../pages/analysis/pages/CrossAnalysisPage.vue')
       }
     ]
   },

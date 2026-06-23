@@ -40,6 +40,14 @@ export class SurveyBizMappingService {
     return this.surveyBizMappingRepository.findOne({ where });
   }
 
+  async findByBizType(bizType: string, companyId?: string) {
+    const where: any = { bizType };
+    if (companyId) {
+      where.companyId = companyId;
+    }
+    return this.surveyBizMappingRepository.find({ where });
+  }
+
   async findBySurveyIds(surveyIds: string[]) {
     if (!surveyIds.length) {
       return [];

@@ -9,6 +9,7 @@ import { DataItem } from 'src/interfaces/survey';
 import { ResponseSchema } from 'src/models/responseSchema.entity';
 import { getListHeadByDataList, transformAndMergeArrayFields } from '../utils';
 import { QUESTION_TYPE } from 'src/enums/question';
+import { SurveyBizMappingService } from 'src/modules/surveyBizMapping/services/surveyBizMapping.service';
 @Injectable()
 export class DataStatisticService {
   private radioType = [QUESTION_TYPE.RADIO_STAR, QUESTION_TYPE.RADIO_NPS];
@@ -16,6 +17,7 @@ export class DataStatisticService {
   constructor(
     @InjectRepository(SurveyResponse)
     private readonly surveyResponseRepository: MongoRepository<SurveyResponse>,
+    private readonly surveyBizMappingService: SurveyBizMappingService,
   ) {}
 
   async getDataTable({
@@ -174,5 +176,92 @@ export class DataStatisticService {
         },
       };
     });
+  }
+
+  async crossAnalysis({
+    bizType,
+    bizId,
+    companyId,
+  }: {
+    bizType: string;
+    bizId?: string;
+    companyId?: string;
+  }) {
+    const mappings = await this.surveyBizMappingService.findByBizType(
+      bizType,
+      companyId,
+    );
+
+    let filteredMappings = mappings;
+    if (bizId) {
+      filteredMappings = mappings.filter((item) => item.bizId === bizId);
+    }
+
+    if (!filteredMappings.length) {
+      return [];
+    }
+
+    const surveyIds = filteredMappings.map((item) => item.surveyId);
+
+    const responseCounts = await this.surveyResponseRepository
+      .aggregate([
+        {
+          $match: {
+            pageId: { $in: surveyIds },
+            isDeleted: { $ne: true },
+          },
+        },
+        {
+          $group: {
+            _id: '$pageId',
+            count: { $sum: 1 },
+          },
+        },
+      ])
+      .toArray();
+
+    const countMap = responseCounts.reduce((pre, cur) => {
+      pre[cur._id] = cur.count;
+      return pre;
+    }, {});
+
+    const groupMap: Record<
+      string,
+      {
+        bizType: string;
+        bizId: string;
+        bizData: Record<string, any>;
+        surveyCount: number;
+        responseCount: number;
+        surveyIds: string[];
+      }
+    > = {};
+
+    for (const mapping of filteredMappings) {
+      const key = `${mapping.bizType}_${mapping.bizId}`;
+      if (!groupMap[key]) {
+        groupMap[key] = {
+          bizType: mapping.bizType,
+          bizId: mapping.bizId,
+          bizData: mapping.bizData || {},
+          surveyCount: 0,
+          responseCount: 0,
+          surveyIds: [],
+        };
+      }
+      const surveyId = mapping.surveyId;
+      groupMap[key].surveyCount += 1;
+      groupMap[key].responseCount += countMap[surveyId] || 0;
+      groupMap[key].surveyIds.push(surveyId);
+    }
+
+    return Object.values(groupMap).map((item) => ({
+      bizType: item.bizType,
+      bizId: item.bizId,
+      bizData: item.bizData,
+      surveyCount: item.surveyCount,
+      responseCount: item.responseCount,
+      surveyIds: item.surveyIds,
+    }));
   }
 }

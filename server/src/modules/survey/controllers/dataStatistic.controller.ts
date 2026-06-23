@@ -5,6 +5,7 @@ import {
   HttpCode,
   UseGuards,
   SetMetadata,
+  Request,
 } from '@nestjs/common';
 import * as Joi from 'joi';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
@@ -20,8 +21,10 @@ import { Logger } from 'src/logger';
 import { HttpException } from 'src/exceptions/httpException';
 import { EXCEPTION_CODE } from 'src/enums/exceptionCode';
 import { AggregationStatisDto } from '../dto/aggregationStatis.dto';
+import { CrossAnalysisDto } from '../dto/crossAnalysis.dto';
 import { handleAggretionData } from '../utils';
 import { QUESTION_TYPE } from 'src/enums/question';
+import { USER_ROLE } from 'src/models/user.entity';
 
 @ApiTags('survey')
 @ApiBearerAuth()
@@ -129,6 +132,30 @@ export class DataStatisticController {
       data: res.map((item) => {
         return handleAggretionData({ item, dataMap });
       }),
+    };
+  }
+
+  @Get('/crossAnalysis')
+  @HttpCode(200)
+  @UseGuards(Authentication)
+  async crossAnalysis(@Query() queryInfo: CrossAnalysisDto, @Request() req) {
+    const { value, error } = CrossAnalysisDto.validate(queryInfo);
+    if (error) {
+      throw new HttpException('参数错误', EXCEPTION_CODE.PARAMETER_ERROR);
+    }
+
+    const isPlatformAdmin = req.user.role === USER_ROLE.PLATFORM_ADMIN;
+    const companyId = isPlatformAdmin ? undefined : req.user.companyId;
+
+    const data = await this.dataStatisticService.crossAnalysis({
+      bizType: value.bizType,
+      bizId: value.bizId,
+      companyId,
+    });
+
+    return {
+      code: 200,
+      data,
     };
   }
 }

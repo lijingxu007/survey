@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { DataStatisticService } from '../services/dataStatistic.service';
 import { MongoRepository } from 'typeorm';
 import { SurveyResponse } from 'src/models/surveyResponse.entity';
+import { SurveyBizMappingService } from 'src/modules/surveyBizMapping/services/surveyBizMapping.service';
 import {
   mockResponseSchema,
   mockSensitiveResponseSchema,
@@ -17,14 +18,21 @@ import { ResponseSecurityPlugin } from 'src/securityPlugin/responseSecurityPlugi
 describe('DataStatisticService', () => {
   let service: DataStatisticService;
   let surveyResponseRepository: MongoRepository<SurveyResponse>;
+  let module: TestingModule;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       providers: [
         DataStatisticService,
         {
           provide: getRepositoryToken(SurveyResponse),
           useClass: MongoRepository,
+        },
+        {
+          provide: SurveyBizMappingService,
+          useValue: {
+            findByBizType: jest.fn(),
+          },
         },
         PluginManagerProvider,
       ],
@@ -462,6 +470,123 @@ describe('DataStatisticService', () => {
           },
         ]),
       );
+    });
+  });
+
+  describe('crossAnalysis', () => {
+    it('should return empty array when no mappings', async () => {
+      const surveyBizMappingService = module.get<SurveyBizMappingService>(
+        SurveyBizMappingService,
+      );
+      jest
+        .spyOn(surveyBizMappingService, 'findByBizType')
+        .mockResolvedValue([]);
+
+      const result = await service.crossAnalysis({
+        bizType: 'campaign',
+        companyId: 'company1',
+      });
+
+      expect(result).toEqual([]);
+      expect(surveyBizMappingService.findByBizType).toHaveBeenCalledWith(
+        'campaign',
+        'company1',
+      );
+    });
+
+    it('should aggregate response counts by bizId', async () => {
+      const surveyBizMappingService = module.get<SurveyBizMappingService>(
+        SurveyBizMappingService,
+      );
+      jest.spyOn(surveyBizMappingService, 'findByBizType').mockResolvedValue([
+        {
+          surveyId: 'survey1',
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: { name: 'Summer' },
+        },
+        {
+          surveyId: 'survey2',
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: { name: 'Summer' },
+        },
+        {
+          surveyId: 'survey3',
+          bizType: 'campaign',
+          bizId: 'winter2024',
+          bizData: { name: 'Winter' },
+        },
+      ] as any);
+
+      jest.spyOn(surveyResponseRepository, 'aggregate').mockReturnValue({
+        toArray: jest.fn().mockResolvedValue([
+          { _id: 'survey1', count: 10 },
+          { _id: 'survey2', count: 20 },
+          { _id: 'survey3', count: 5 },
+        ]),
+      } as any);
+
+      const result = await service.crossAnalysis({ bizType: 'campaign' });
+
+      expect(result).toEqual([
+        {
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: { name: 'Summer' },
+          surveyCount: 2,
+          responseCount: 30,
+          surveyIds: ['survey1', 'survey2'],
+        },
+        {
+          bizType: 'campaign',
+          bizId: 'winter2024',
+          bizData: { name: 'Winter' },
+          surveyCount: 1,
+          responseCount: 5,
+          surveyIds: ['survey3'],
+        },
+      ]);
+    });
+
+    it('should filter by bizId', async () => {
+      const surveyBizMappingService = module.get<SurveyBizMappingService>(
+        SurveyBizMappingService,
+      );
+      jest.spyOn(surveyBizMappingService, 'findByBizType').mockResolvedValue([
+        {
+          surveyId: 'survey1',
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: {},
+        },
+        {
+          surveyId: 'survey2',
+          bizType: 'campaign',
+          bizId: 'winter2024',
+          bizData: {},
+        },
+      ] as any);
+
+      jest.spyOn(surveyResponseRepository, 'aggregate').mockReturnValue({
+        toArray: jest.fn().mockResolvedValue([{ _id: 'survey1', count: 10 }]),
+      } as any);
+
+      const result = await service.crossAnalysis({
+        bizType: 'campaign',
+        bizId: 'summer2024',
+      });
+
+      expect(result).toEqual([
+        {
+          bizType: 'campaign',
+          bizId: 'summer2024',
+          bizData: {},
+          surveyCount: 1,
+          responseCount: 10,
+          surveyIds: ['survey1'],
+        },
+      ]);
     });
   });
 });

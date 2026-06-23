@@ -16,3 +16,11 @@ export const getStatisticList = (data) => {
     }
   })
 }
+
+export const getCrossAnalysisList = (data) => {
+  return axios.get('/survey/dataStatistic/crossAnalysis', {
+    params: {
+      ...data
+    }
+  })
+}
