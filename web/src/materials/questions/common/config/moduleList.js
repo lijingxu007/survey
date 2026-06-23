@@ -7,9 +7,7 @@ export default {
   'binary-choice': 'BinaryChoiceModule',
   'radio-star': 'StarModule',
   'radio-nps': 'NpsModule',
-  city: 'CityModule',
   vote: 'VoteModule',
-  'matrix-checkbox': 'GroupModule',
   selectMoreModule: 'SelectMoreModule',
-  cascader:'CascaderModule',
+  cascader: 'CascaderModule',
 }
