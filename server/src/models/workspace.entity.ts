@@ -27,6 +27,9 @@ export class Workspace extends BaseEntity {
   @Column()
   operatorId: string;
 
+  @Column({ nullable: true })
+  companyId: string;
+
   @Column()
   isDeleted: boolean;
 

@@ -7,6 +7,7 @@ import { DownloadTaskService } from '../services/downloadTask.service';
 import { CollaboratorService } from '../services/collaborator.service';
 import { SurveyMetaService } from '../services/surveyMeta.service';
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { WorkspaceService } from 'src/modules/workspace/services/workspace.service';
 
 import { Logger } from 'src/logger';
 import { HttpException } from 'src/exceptions/httpException';
@@ -66,6 +67,12 @@ describe('DownloadTaskController', () => {
         {
           provide: WorkspaceMemberService,
           useValue: {},
+        },
+        {
+          provide: WorkspaceService,
+          useValue: {
+            findOneById: jest.fn(),
+          },
         },
         {
           provide: Authentication,

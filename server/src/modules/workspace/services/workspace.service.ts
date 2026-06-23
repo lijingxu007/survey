@@ -36,6 +36,7 @@ export class WorkspaceService {
     description: string;
     owner: string;
     ownerId: string;
+    companyId?: string;
   }): Promise<Workspace> {
     const newWorkspace = this.workspaceRepository.create({
       ...workspace,
@@ -88,19 +89,24 @@ export class WorkspaceService {
     page,
     limit,
     name,
-  }: FindAllByIdWithPaginationParams): Promise<FindAllByIdWithPaginationResult> {
+    companyId,
+  }: FindAllByIdWithPaginationParams & {
+    companyId?: string;
+  }): Promise<FindAllByIdWithPaginationResult> {
     const skip = (page - 1) * limit;
-    if (!Array.isArray(workspaceIdList) || workspaceIdList.length === 0) {
-      return { list: [], count: 0 };
-    }
-    const query = {
-      _id: {
-        $in: workspaceIdList.map((m) => new ObjectId(m)),
-      },
+    const query: any = {
       isDeleted: {
         $ne: true,
       },
     };
+    if (Array.isArray(workspaceIdList) && workspaceIdList.length > 0) {
+      query._id = {
+        $in: workspaceIdList.map((m) => new ObjectId(m)),
+      };
+    }
+    if (companyId) {
+      query.companyId = companyId;
+    }
     if (name) {
       query['name'] = { $regex: name, $options: 'i' };
     }
@@ -188,25 +194,25 @@ export class WorkspaceService {
     });
   }
 
-    async getAllSurveyIdListByUserId(userId: string, isRecycleBin: boolean) {
-      // 查询当前用户参与的空间
-      const workspaceInfoList = await this.workspaceMemberService.findAllByUserId(
-        { userId },
-      );
-      const workspaceIdList = workspaceInfoList.map((item) => item.workspaceId);
-      const isDeleted = isRecycleBin
-      const surveyList = await this.surveyMetaService.getSurveyMetaListByWorkspaceIdList({
+  async getAllSurveyIdListByUserId(userId: string, isRecycleBin: boolean) {
+    // 查询当前用户参与的空间
+    const workspaceInfoList = await this.workspaceMemberService.findAllByUserId(
+      { userId },
+    );
+    const workspaceIdList = workspaceInfoList.map((item) => item.workspaceId);
+    const isDeleted = isRecycleBin;
+    const surveyList =
+      await this.surveyMetaService.getSurveyMetaListByWorkspaceIdList({
         workspaceIdList,
         isDeleted,
       });
-      const surveyIdList = surveyList.map((item) => item._id.toString());
-  
-      return {
-        code: 200,
-        data: {
-          surveyIdList,
-        },
-      };
-    }
+    const surveyIdList = surveyList.map((item) => item._id.toString());
 
+    return {
+      code: 200,
+      data: {
+        surveyIdList,
+      },
+    };
+  }
 }

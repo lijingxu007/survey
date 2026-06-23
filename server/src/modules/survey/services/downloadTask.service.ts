@@ -37,12 +37,14 @@ export class DownloadTaskService {
     creatorId,
     creator,
     params,
+    companyId,
   }: {
     surveyId: string;
     responseSchema: ResponseSchema;
     creatorId: string;
     creator: string;
     params: any;
+    companyId?: string;
   }) {
     const filename = `${responseSchema.title}-${params.isMasked ? '脱敏' : '原'}回收数据-${moment().format('YYYYMMDDHHmmss')}.xlsx`;
     const downloadTask = this.downloadTaskRepository.create({
@@ -57,6 +59,7 @@ export class DownloadTaskService {
       },
       filename,
       status: DOWNLOAD_TASK_STATUS.WAITING,
+      companyId,
     });
     await this.downloadTaskRepository.save(downloadTask);
     return downloadTask._id.toString();

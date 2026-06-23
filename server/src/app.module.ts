@@ -34,6 +34,7 @@ import { MessagePushingTask } from './models/messagePushingTask.entity';
 import { MessagePushingLog } from './models/messagePushingLog.entity';
 import { WorkspaceMember } from './models/workspaceMember.entity';
 import { Workspace } from './models/workspace.entity';
+import { Company } from './models/company.entity';
 import { Collaborator } from './models/collaborator.entity';
 import { DownloadTask } from './models/downloadTask.entity';
 import { Session } from './models/session.entity';
@@ -46,6 +47,7 @@ import { Logger } from './logger';
 import { Channel } from './models/channel.entity';
 import { ChannelModule } from './modules/channel/channel.module';
 import { AppManagerModule } from './modules/appManager/appManager.module';
+import { CompanyModule } from './modules/company/company.module';
 
 @Module({
   imports: [
@@ -88,6 +90,7 @@ import { AppManagerModule } from './modules/appManager/appManager.module';
             MessagePushingLog,
             Workspace,
             WorkspaceMember,
+            Company,
             Collaborator,
             DownloadTask,
             Session,
@@ -121,6 +124,7 @@ import { AppManagerModule } from './modules/appManager/appManager.module';
     UpgradeModule,
     ChannelModule,
     AppManagerModule,
+    CompanyModule,
   ],
   controllers: [],
   providers: [

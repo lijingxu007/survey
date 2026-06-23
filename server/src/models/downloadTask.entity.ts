@@ -45,4 +45,7 @@ export class DownloadTask extends BaseEntity {
 
   @Column()
   status: DOWNLOAD_TASK_STATUS;
+
+  @Column({ nullable: true })
+  companyId: string;
 }

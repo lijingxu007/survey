@@ -5,13 +5,16 @@ import { get } from 'lodash';
 import { NoPermissionException } from '../exceptions/noPermissionException';
 
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { WorkspaceService } from 'src/modules/workspace/services/workspace.service';
 import { ROLE_PERMISSION as WORKSPACE_ROLE_PERMISSION } from 'src/enums/workspace';
+import { USER_ROLE } from 'src/models/user.entity';
 
 @Injectable()
 export class WorkspaceGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
     private readonly workspaceMemberService: WorkspaceMemberService,
+    private readonly workspaceService: WorkspaceService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -47,6 +50,18 @@ export class WorkspaceGuard implements CanActivate {
     }
 
     if (workspaceId) {
+      // 校验工作空间是否属于同一公司（平台管理员跳过）
+      if (user.role !== USER_ROLE.PLATFORM_ADMIN) {
+        const workspace = await this.workspaceService.findOneById(workspaceId);
+        if (
+          workspace &&
+          workspace.companyId &&
+          workspace.companyId !== user.companyId
+        ) {
+          throw new NoPermissionException('没有空间权限');
+        }
+      }
+
       const membersInfo = await this.workspaceMemberService.findOne({
         workspaceId,
         userId: user._id.toString(),

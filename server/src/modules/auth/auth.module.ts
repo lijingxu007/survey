@@ -8,14 +8,16 @@ import { UserController } from './controllers/user.controller';
 
 import { User } from 'src/models/user.entity';
 import { Captcha } from 'src/models/captcha.entity';
+import { Company } from 'src/models/company.entity';
+import { CompanyService } from 'src/modules/company/services/company.service';
 
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Captcha]), ConfigModule],
+  imports: [TypeOrmModule.forFeature([User, Captcha, Company]), ConfigModule],
   controllers: [AuthController, UserController],
-  providers: [UserService, AuthService, CaptchaService],
+  providers: [UserService, AuthService, CaptchaService, CompanyService],
   exports: [UserService, AuthService],
 })
 export class AuthModule {}

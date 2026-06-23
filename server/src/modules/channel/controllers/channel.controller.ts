@@ -68,6 +68,7 @@ export class ChannelController {
       type: value.type,
       surveyId: value.surveyId,
       ownerId: userId,
+      companyId: req.user.companyId,
     });
     const channelId = retChannel._id.toString();
 

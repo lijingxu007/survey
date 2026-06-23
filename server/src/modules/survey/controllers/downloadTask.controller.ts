@@ -64,6 +64,7 @@ export class DownloadTaskController {
       creatorId: req.user._id.toString(),
       creator: req.user.username,
       params: { isMasked },
+      companyId: req.user.companyId,
     });
     this.downloadTaskService.processDownloadTask({ taskId: id });
     return {

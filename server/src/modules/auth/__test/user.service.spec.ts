@@ -226,7 +226,7 @@ describe('UserService', () => {
       },
       skip: 0,
       take: 10,
-      select: ['_id', 'username', 'createdAt'],
+      select: ['_id', 'username', 'createdAt', 'companyId'],
     });
     expect(result).toEqual(userList);
   });
@@ -258,7 +258,7 @@ describe('UserService', () => {
           $in: idList.map((id) => new ObjectId(id)),
         },
       },
-      select: ['_id', 'username', 'createdAt'],
+      select: ['_id', 'username', 'createdAt', 'companyId'],
     });
     expect(result).toEqual(userList);
   });

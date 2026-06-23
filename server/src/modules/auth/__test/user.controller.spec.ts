@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserController } from '../controllers/user.controller';
 import { UserService } from '../services/user.service';
+import { CompanyService } from 'src/modules/company/services/company.service';
 import { GetUserListDto } from '../dto/getUserList.dto';
 import { Authentication } from 'src/guards/authentication.guard';
 import { HttpException } from 'src/exceptions/httpException';
@@ -19,6 +20,12 @@ describe('UserController', () => {
           provide: UserService,
           useValue: {
             getUserListByUsername: jest.fn(),
+          },
+        },
+        {
+          provide: CompanyService,
+          useValue: {
+            findOneById: jest.fn(),
           },
         },
       ],
@@ -51,7 +58,9 @@ describe('UserController', () => {
         .fn()
         .mockReturnValue({ value: queryInfo, error: null });
 
-      const result = await userController.getUserList(queryInfo);
+      const result = await userController.getUserList(queryInfo, {
+        user: { companyId: '' },
+      } as any);
 
       expect(result).toEqual({
         code: 200,
@@ -74,7 +83,11 @@ describe('UserController', () => {
         .fn()
         .mockReturnValue({ value: null, error: validationError });
 
-      await expect(userController.getUserList(queryInfo)).rejects.toThrow(
+      await expect(
+        userController.getUserList(queryInfo, {
+          user: { companyId: '' },
+        } as any),
+      ).rejects.toThrow(
         new HttpException('参数有误', EXCEPTION_CODE.PARAMETER_ERROR),
       );
     });

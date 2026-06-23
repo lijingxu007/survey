@@ -144,7 +144,7 @@ describe('WorkspaceController', () => {
 
   describe('findAll', () => {
     it('should return a list of workspaces for the user', async () => {
-      const req = { user: { _id: new ObjectId() } };
+      const req = { user: { _id: new ObjectId() }, query: {} };
       const queryInfo: GetWorkspaceListDto = { curPage: 1, pageSize: 10 };
       const memberList = [{ workspaceId: new ObjectId().toString() }];
       const workspaces = [{ _id: new ObjectId(), name: 'Test Workspace' }];

@@ -16,6 +16,7 @@ export class GetWorkspaceListDto {
       curPage: Joi.number().required(),
       pageSize: Joi.number().allow(null).default(10),
       name: Joi.string().allow(null, '').optional(),
+      all: Joi.string().allow(null, '').optional(),
     }).validate(data);
   }
 }

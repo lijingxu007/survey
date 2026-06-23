@@ -3,10 +3,12 @@ import { Reflector } from '@nestjs/core';
 import { get } from 'lodash';
 
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { WorkspaceService } from 'src/modules/workspace/services/workspace.service';
 import { CollaboratorService } from 'src/modules/survey/services/collaborator.service';
 import { SurveyMetaService } from 'src/modules/survey/services/surveyMeta.service';
 import { SurveyNotFoundException } from 'src/exceptions/surveyNotFoundException';
 import { NoPermissionException } from 'src/exceptions/noPermissionException';
+import { USER_ROLE } from 'src/models/user.entity';
 
 @Injectable()
 export class SurveyGuard implements CanActivate {
@@ -15,6 +17,7 @@ export class SurveyGuard implements CanActivate {
     private readonly collaboratorService: CollaboratorService,
     private readonly surveyMetaService: SurveyMetaService,
     private readonly workspaceMemberService: WorkspaceMemberService,
+    private readonly workspaceService: WorkspaceService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -39,6 +42,16 @@ export class SurveyGuard implements CanActivate {
 
     request.surveyMeta = surveyMeta;
 
+    // 平台管理员直接放行
+    if (user.role === USER_ROLE.PLATFORM_ADMIN) {
+      return true;
+    }
+
+    // 跨公司数据隔离校验
+    if (surveyMeta.companyId && surveyMeta.companyId !== user.companyId) {
+      throw new NoPermissionException('没有权限');
+    }
+
     // 兼容老的问卷没有ownerId
     if (
       surveyMeta.ownerId === user._id.toString() ||
@@ -49,6 +62,16 @@ export class SurveyGuard implements CanActivate {
     }
 
     if (surveyMeta.workspaceId) {
+      const workspace = await this.workspaceService.findOneById(
+        surveyMeta.workspaceId,
+      );
+      if (
+        workspace &&
+        workspace.companyId &&
+        workspace.companyId !== user.companyId
+      ) {
+        throw new NoPermissionException('没有权限');
+      }
       const memberInfo = await this.workspaceMemberService.findOne({
         workspaceId: surveyMeta.workspaceId,
         userId: user._id.toString(),

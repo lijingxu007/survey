@@ -83,6 +83,7 @@ export class WorkspaceController {
         );
       }
       const userList = await this.userService.getUserListByIds({
+        companyId: req.user.companyId,
         idList: userIdList,
       });
       const userInfoMap = userList.reduce((pre, cur) => {
@@ -107,6 +108,7 @@ export class WorkspaceController {
       description: value.description,
       owner: username,
       ownerId: userId,
+      companyId: req.user.companyId,
     });
     const workspaceId = retWorkspace._id.toString();
     // 空间的成员表要新增一条管理员数据
@@ -147,26 +149,37 @@ export class WorkspaceController {
     const userId = req.user._id.toString();
     const curPage = Number(value.curPage);
     const pageSize = Number(value.pageSize);
-    // 查询当前用户参与的空间
-    const workspaceInfoList = await this.workspaceMemberService.findAllByUserId(
-      { userId },
-    );
-    const workspaceIdList = workspaceInfoList.map((item) => item.workspaceId);
-    const workspaceInfoMap = workspaceInfoList.reduce((pre, cur) => {
-      pre[cur.workspaceId] = cur;
-      return pre;
-    }, {});
+    const isPlatformAdmin = req.user.role === 'platformAdmin';
+    const isAllQuery = req.query.all === 'true' && isPlatformAdmin;
 
-    // 查询当前用户的空间列表
+    let workspaceIdList: string[] = [];
+    let workspaceInfoMap: Record<string, any> = {};
+
+    if (isAllQuery) {
+      // 平台管理员查看所有空间，不限制 workspaceIdList
+    } else {
+      // 查询当前用户参与的空间
+      const workspaceInfoList =
+        await this.workspaceMemberService.findAllByUserId({ userId });
+      workspaceIdList = workspaceInfoList.map((item) => item.workspaceId);
+      workspaceInfoMap = workspaceInfoList.reduce((pre, cur) => {
+        pre[cur.workspaceId] = cur;
+        return pre;
+      }, {});
+    }
+
+    // 查询空间列表
     const { list, count } =
       await this.workspaceService.findAllByIdWithPagination({
-        workspaceIdList,
+        workspaceIdList: isAllQuery ? undefined : workspaceIdList,
         page: curPage,
         limit: pageSize,
         name: queryInfo.name,
+        companyId: isAllQuery ? undefined : req.user.companyId,
       });
     const ownerIdList = list.map((item: { ownerId: any }) => item.ownerId);
     const userList = await this.userService.getUserListByIds({
+      companyId: isAllQuery ? undefined : req.user.companyId,
       idList: ownerIdList,
     });
     const userInfoMap = userList.reduce((pre, cur) => {
@@ -175,27 +188,31 @@ export class WorkspaceController {
       return pre;
     }, {});
 
+    const targetWorkspaceIdList = isAllQuery
+      ? list.map((item: any) => item._id.toString())
+      : workspaceIdList;
+
     const surveyTotalList = await Promise.all(
-      workspaceIdList.map((item) => {
+      targetWorkspaceIdList.map((item) => {
         return this.surveyMetaService.countSurveyMetaByWorkspaceId({
           workspaceId: item,
         });
       }),
     );
-    const surveyTotalMap = workspaceIdList.reduce((pre, cur, index) => {
+    const surveyTotalMap = targetWorkspaceIdList.reduce((pre, cur, index) => {
       const total = surveyTotalList[index];
       pre[cur] = total;
       return pre;
     }, {});
 
     const memberTotalList = await Promise.all(
-      workspaceIdList.map((item) => {
+      targetWorkspaceIdList.map((item) => {
         return this.workspaceMemberService.countByWorkspaceId({
           workspaceId: item,
         });
       }),
     );
-    const memberTotalMap = workspaceIdList.reduce((pre, cur, index) => {
+    const memberTotalMap = targetWorkspaceIdList.reduce((pre, cur, index) => {
       const total = memberTotalList[index];
       pre[cur] = total;
       return pre;
@@ -212,8 +229,11 @@ export class WorkspaceController {
             ...item,
             createdAt: moment(item.createdAt).format('YYYY-MM-DD HH:mm:ss'),
             owner: ownerInfo.username,
-            currentUserId: curWorkspaceInfo.userId,
-            currentUserRole: curWorkspaceInfo.role,
+            currentUserId:
+              curWorkspaceInfo.userId ||
+              (isAllQuery ? req.user._id.toString() : undefined),
+            currentUserRole:
+              curWorkspaceInfo.role || (isAllQuery ? 'admin' : undefined),
             surveyTotal: surveyTotalMap[workspaceId] || 0,
             memberTotal: memberTotalMap[workspaceId] || 0,
           };
@@ -239,6 +259,7 @@ export class WorkspaceController {
     }, {});
     const userIdList = members.map((item) => item.userId);
     const userList = await this.userService.getUserListByIds({
+      companyId: req.user.companyId,
       idList: userIdList,
     });
     const userInfoMap = userList.reduce((pre, cur) => {
@@ -312,6 +333,7 @@ export class WorkspaceController {
     }
     // 检查所有成员是否真实存在
     const allUserList = await this.userService.getUserListByIds({
+      companyId: req.user.companyId,
       idList: allUserIdList,
     });
     const allUserInfoMap = allUserList.reduce((pre, cur) => {
@@ -397,6 +419,7 @@ export class WorkspaceController {
 
     // 查询成员姓名
     const userList = await this.userService.getUserListByIds({
+      companyId: req.user.companyId,
       idList: workspaceMemberList.map((member) => member.userId),
     });
     const userInfoMap = userList.reduce((pre, cur) => {

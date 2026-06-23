@@ -21,4 +21,7 @@ export class Channel extends BaseEntity {
 
   @Column()
   status: CHANNEL_STATUS;
+
+  @Column({ nullable: true })
+  companyId: string;
 }

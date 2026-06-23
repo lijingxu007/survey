@@ -4,6 +4,7 @@ import { ExecutionContext } from '@nestjs/common';
 
 import { WorkspaceGuard } from '../workspace.guard';
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { WorkspaceService } from 'src/modules/workspace/services/workspace.service';
 import { NoPermissionException } from '../../exceptions/noPermissionException';
 import { WorkspaceMember } from 'src/models/workspaceMember.entity';
 
@@ -28,6 +29,12 @@ describe('WorkspaceGuard', () => {
           provide: WorkspaceMemberService,
           useValue: {
             findOne: jest.fn(),
+          },
+        },
+        {
+          provide: WorkspaceService,
+          useValue: {
+            findOneById: jest.fn(),
           },
         },
       ],

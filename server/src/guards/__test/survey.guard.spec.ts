@@ -4,6 +4,7 @@ import { ExecutionContext } from '@nestjs/common';
 
 import { SurveyGuard } from '../survey.guard';
 import { WorkspaceMemberService } from 'src/modules/workspace/services/workspaceMember.service';
+import { WorkspaceService } from 'src/modules/workspace/services/workspace.service';
 import { CollaboratorService } from 'src/modules/survey/services/collaborator.service';
 import { SurveyMetaService } from 'src/modules/survey/services/surveyMeta.service';
 import { SurveyNotFoundException } from 'src/exceptions/surveyNotFoundException';
@@ -46,6 +47,12 @@ describe('SurveyGuard', () => {
           provide: WorkspaceMemberService,
           useValue: {
             findOne: jest.fn(),
+          },
+        },
+        {
+          provide: WorkspaceService,
+          useValue: {
+            findOneById: jest.fn(),
           },
         },
       ],
